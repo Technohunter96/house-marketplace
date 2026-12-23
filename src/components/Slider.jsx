@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { fetchListings } from "../api"
-import { Navigation, Pagination, Scrollbar, A11y } from "swiper/modules"
 import { Swiper, SwiperSlide } from "swiper/react"
 // Import Swiper styles
 import "swiper/css"
