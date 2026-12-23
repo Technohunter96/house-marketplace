@@ -6,10 +6,9 @@ import {
   createUserWithEmailAndPassword,
   updateProfile,
 } from "firebase/auth";
-import { setDoc, doc, serverTimestamp } from "firebase/firestore";
+import { ensureUserProfile } from "../api";
 import OAuth from "../components/OAuth";
 import { ReactComponent as ArrowRightIcon } from "../assets/svg/keyboardArrowRightIcon.svg";
-import { db } from "../firebase.config";
 import visibilityIcon from "../assets/svg/visibilityIcon.svg";
 
 function SignUp() {
@@ -37,25 +36,18 @@ function SignUp() {
     try {
       const auth = getAuth(); // from firebase docs authentication/Sign up new users
 
-      const userCredential = await createUserWithEmailAndPassword(
+      await createUserWithEmailAndPassword(
         auth,
         email,
         password
       );
 
-      const user = userCredential.user;
-
-      updateProfile(auth.currentUser, {
+      await updateProfile(auth.currentUser, {
         displayName: name,
       });
 
-      // Copy data from formData to formDataCopy, delete from it password, so only username and email is left and then adding timestamp from function serverTimestamp() imported from firebase
-      const formDataCopy = { ...formData };
-      delete formDataCopy.password;
-      formDataCopy.timestamp = serverTimestamp();
-
-      // setDoc is creating and updating database and adding user to the users collection (name, email, uid)
-      await setDoc(doc(db, "users", user.uid), formDataCopy);
+      // Create the profile document (name, email, uid) in MongoDB
+      await ensureUserProfile(name);
 
       navigate("/");
     } catch (error) {

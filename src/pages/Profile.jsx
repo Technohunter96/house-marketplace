@@ -1,16 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getAuth, updateProfile } from 'firebase/auth';
-import {
-  doc,
-  updateDoc,
-  collection,
-  getDocs,
-  query,
-  where,
-  orderBy,
-  deleteDoc,
-} from 'firebase/firestore';
-import { db } from '../firebase.config';
+import { fetchListings, deleteListing, updateUserName } from '../api';
 import { useNavigate, Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import ListingItem from '../components/ListingItem';
@@ -41,27 +31,16 @@ function Profile() {
   // fetching data to use them on editing created listings
   useEffect(() => {
     const fetchUserListings = async () => {
-      const listingsRef = collection(db, 'listings');
-
-      // starts query only if userRef and currentUser.uid match
-      const q = query(
-        listingsRef,
-        where('userRef', '==', auth.currentUser.uid),
-        orderBy('timestamp', 'desc'),
-      );
-
-      const querySnap = await getDocs(q);
-
-      let listings = [];
-
-      querySnap.forEach((doc) => {
-        return listings.push({
-          id: doc.id,
-          data: doc.data(),
+      try {
+        const { listings } = await fetchListings({
+          userRef: auth.currentUser.uid,
+          limit: 50,
         });
-      });
-
-      setListings(listings);
+        setListings(listings);
+      } catch (error) {
+        toast.error('Could not fetch your listings');
+        setListings([]);
+      }
       setLoading(false);
     };
 
@@ -78,11 +57,8 @@ function Profile() {
           displayName: name,
         });
 
-        // Update in firestore
-        const userRef = doc(db, 'users', auth.currentUser.uid);
-        await updateDoc(userRef, {
-          name,
-        });
+        // Update in MongoDB
+        await updateUserName(auth.currentUser.uid, name);
       }
     } catch (error) {
       toast.error('Could not update profile details');
@@ -98,7 +74,12 @@ function Profile() {
 
   const onDelete = async (listingId) => {
     if (window.confirm('Are you sure you want to delete?')) {
-      await deleteDoc(doc(db, 'listings', listingId));
+      try {
+        await deleteListing(listingId);
+      } catch (error) {
+        toast.error('Could not delete listing');
+        return;
+      }
       const updatedListings = listings.filter((listing) => listing.id !== listingId);
       setListings(updatedListings);
       toast.success('Successfully deleted listing');

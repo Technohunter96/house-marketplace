@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
-import { collection, getDocs, query, orderBy, limit } from "firebase/firestore"
-import { db } from "../firebase.config"
+import { fetchListings } from "../api"
 import { Navigation, Pagination, Scrollbar, A11y } from "swiper/modules"
 import { Swiper, SwiperSlide } from "swiper/react"
 // Import Swiper styles
@@ -18,25 +17,17 @@ function Slider() {
    const navigate = useNavigate()
 
    useEffect(() => {
-      const fetchListings = async () => {
-         const listingsRef = collection(db, "listings")
-         const q = query(listingsRef, orderBy("timestamp", "desc"), limit(5))
-         const querySnap = await getDocs(q)
-
-         let listings = []
-
-         querySnap.forEach((doc) => {
-            return listings.push({
-               id: doc.id,
-               data: doc.data(),
-            })
-         })
-         
-         setListings(listings)
+      const loadListings = async () => {
+         try {
+            const { listings } = await fetchListings({ limit: 5 })
+            setListings(listings)
+         } catch (error) {
+            setListings([])
+         }
          setLoading(false)
       }
 
-      fetchListings()
+      loadListings()
    }, [])
 
    if (loading) {
@@ -60,7 +51,7 @@ function Slider() {
                   >
                      <div
                         style={{
-                           background: `url(${data.imgUrls[1]}) center no-repeat`,
+                           background: `url(${data.imgUrls[1] ?? data.imgUrls[0]}) center no-repeat`,
                            backgroundSize: "cover",
                            minHeight: "28rem",
                         }}

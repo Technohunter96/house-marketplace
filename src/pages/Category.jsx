@@ -1,15 +1,6 @@
 import { useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
-import {
-   collection,
-   getDocs,
-   query,
-   where,
-   orderBy,
-   limit,
-   startAfter,
-} from "firebase/firestore"
-import { db } from "../firebase.config"
+import { fetchListings } from "../api"
 import { toast } from "react-toastify"
 import Spinner from "../components/Spinner"
 import ListingItem from "../components/ListingItem"
@@ -22,33 +13,13 @@ function Category() {
    const params = useParams()
 
    useEffect(() => {
-      const fetchListings = async () => {
+      const loadListings = async () => {
          try {
-            // Get a reference
-            const listingsRef = collection(db, "listings")
-
-            // Create a query
-            const q = query(
-               listingsRef,
-               where("type", "==", params.categoryName),
-               orderBy("timestamp", "desc"),
-               limit(10)
-            )
-
-            // Execute query
-            const querySnap = await getDocs(q)
-
-            const lastVisible = querySnap.docs[querySnap.docs.length - 1]
-            setLastFetchedListing(lastVisible)
-
-            let listings = []
-            querySnap.forEach((doc) => {
-               return listings.push({
-                  id: doc.id,
-                  data: doc.data(),
-               })
+            const { listings, next } = await fetchListings({
+               type: params.categoryName,
+               limit: 10,
             })
-
+            setLastFetchedListing(next) // cursor for "Load More", null when there is nothing more
             setListings(listings)
             setLoading(false)
          } catch (error) {
@@ -56,38 +27,18 @@ function Category() {
          }
       }
 
-      fetchListings()
+      loadListings()
    }, [params.categoryName])
 
    // Pagination / Load More after lastFetchedListing
    const onFetchMoreListings = async () => {
       try {
-         // Get a reference
-         const listingsRef = collection(db, "listings")
-
-         // Create a query
-         const q = query(
-            listingsRef,
-            where("type", "==", params.categoryName),
-            orderBy("timestamp", "desc"),
-            startAfter(lastFetchedListing),
-            limit(10)
-         )
-
-         // Execute query
-         const querySnap = await getDocs(q)
-
-         const lastVisible = querySnap.docs[querySnap.docs.length - 1]
-         setLastFetchedListing(lastVisible)
-
-         let listings = []
-         querySnap.forEach((doc) => {
-            return listings.push({
-               id: doc.id,
-               data: doc.data(),
-            })
+         const { listings, next } = await fetchListings({
+            type: params.categoryName,
+            limit: 10,
+            before: lastFetchedListing,
          })
-
+         setLastFetchedListing(next)
          setListings((prevState) => [...prevState, ...listings])
          setLoading(false)
       } catch (error) {

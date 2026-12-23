@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react"
 import { useParams, useSearchParams } from "react-router-dom"
-import { doc, getDoc } from "firebase/firestore"
-import { db } from "../firebase.config"
+import { fetchUser } from "../api"
 import { toast } from "react-toastify"
 
 function Contact() {
@@ -14,12 +13,9 @@ function Contact() {
 
    useEffect(() => {
       const getLandlord = async () => {
-         const docRef = doc(db, "users", params.landlordId)
-         const docSnap = await getDoc(docRef)
-
-         if (docSnap.exists()) {
-            setLandlord(docSnap.data())
-         } else {
+         try {
+            setLandlord(await fetchUser(params.landlordId))
+         } catch (error) {
             toast.error("Could not get landlord data")
          }
       }

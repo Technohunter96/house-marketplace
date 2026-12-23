@@ -8,9 +8,9 @@ import "swiper/css"
 import "swiper/css/navigation"
 import "swiper/css/pagination"
 import "swiper/css/scrollbar"
-import { getDoc, doc } from "firebase/firestore"
 import { getAuth } from "firebase/auth"
-import { db } from "../firebase.config"
+import { toast } from "react-toastify"
+import { fetchListing } from "../api"
 import Spinner from "../components/Spinner"
 import shareIcon from "../assets/svg/shareIcon.svg"
 
@@ -25,17 +25,18 @@ function Listing() {
 
    // získám dokument na který jsem kliknul (dle id z params) z databáze s daty, které obsahuje a tyto data se nahrajou do listing
    useEffect(() => {
-      const fetchListing = async () => {
-         const docRef = doc(db, "listings", params.listingId)
-         const docSnap = await getDoc(docRef)
-
-         if (docSnap.exists()) {
-            setListing(docSnap.data())
+      const loadListing = async () => {
+         try {
+            const { data } = await fetchListing(params.listingId)
+            setListing(data)
             setLoading(false)
+         } catch (error) {
+            toast.error("Listing not found")
+            navigate("/")
          }
       }
 
-      fetchListing()
+      loadListing()
    }, [navigate, params.listingId])
 
    if (loading) {

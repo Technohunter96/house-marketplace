@@ -1,5 +1,4 @@
 import { initializeApp } from "firebase/app"
-import { getFirestore } from "firebase/firestore"
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
@@ -11,7 +10,5 @@ const firebaseConfig = {
    appId: "1:359627742758:web:b329f222541be3a64690e7",
 }
 
-// Initialize Firebase
-initializeApp(firebaseConfig)
-
-export const db = getFirestore()
+// Initialize Firebase (only Authentication is used; data lives in MongoDB, images in Cloudflare R2)
+export const app = initializeApp(firebaseConfig)

@@ -1,7 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getAuth, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../firebase.config';
+import { ensureUserProfile } from '../api';
 import { toast } from 'react-toastify';
 import googleIcon from '../assets/svg/googleIcon.svg';
 
@@ -17,18 +16,8 @@ function OAuth() {
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
 
-      // Check for user if we have reference in db from google sign-in
-      const docRef = doc(db, 'users', user.uid);
-      const docSnap = await getDoc(docRef);
-
-      // If user, doesn't exist, create user
-      if (!docSnap.exists()) {
-        await setDoc(doc(db, 'users', user.uid), {
-          name: user.displayName,
-          email: user.email,
-          timestamp: serverTimestamp(),
-        });
-      }
+      // Create the profile on the first Google sign-in (an existing profile is never overwritten)
+      await ensureUserProfile(user.displayName);
       // Once logged-in navigate to "/"
       navigate('/');
     } catch (error) {
