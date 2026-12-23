@@ -1,30 +1,42 @@
 // Verifies the Firebase ID token sent by the browser (Authorization: Bearer <token>).
 // Firebase Auth stays the identity provider; only the data moved to MongoDB.
+//
+// The token is checked with `jose` against Google's public signing keys, exactly as described in the Firebase docs
+// for verifying ID tokens with a third-party JWT library. (firebase-admin is not used at runtime: it loads the
+// ESM-only `jose` through require(), which the Vercel function launcher cannot do.)
 
-const { initializeApp, getApps, cert } = require('firebase-admin/app')
-const { getAuth } = require('firebase-admin/auth')
+const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'house-marketplace-app-b48c9'
+const JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'
 
-function getFirebaseAuth() {
-  if (getApps().length === 0) {
-    const encoded = process.env.FIREBASE_SERVICE_ACCOUNT
-    if (!encoded) throw new Error('FIREBASE_SERVICE_ACCOUNT is not configured')
-    const serviceAccount = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8'))
-    initializeApp({ credential: cert(serviceAccount) })
+let verifier // created once per warm function instance so Google's keys are cached
+
+async function getVerifier() {
+  if (!verifier) {
+    // jose is ESM-only: a dynamic import() works from CommonJS where require() does not.
+    const { createRemoteJWKSet, jwtVerify } = await import('jose')
+    const keys = createRemoteJWKSet(new URL(JWKS_URL))
+    verifier = (token) =>
+      jwtVerify(token, keys, {
+        issuer: `https://securetoken.google.com/${PROJECT_ID}`,
+        audience: PROJECT_ID,
+        algorithms: ['RS256'],
+      })
   }
-  return getAuth()
+  return verifier
 }
 
-// Returns the decoded token ({ uid, email, name, ... }) or null when the request is not authenticated.
+// Returns { uid, email, name } for a valid token, or null when the request is not authenticated.
 async function getUser(req) {
-  const header = req.headers.authorization || ''
-  const match = header.match(/^Bearer (.+)$/)
+  const match = (req.headers.authorization || '').match(/^Bearer (.+)$/)
   if (!match) return null
 
   try {
-    return await getFirebaseAuth().verifyIdToken(match[1])
+    const { payload } = await (await getVerifier())(match[1])
+    if (!payload.sub) return null
+    return { uid: payload.sub, email: payload.email, name: payload.name }
   } catch {
     return null
   }
 }
 
-module.exports = { getUser, getFirebaseAuth }
+module.exports = { getUser }
