@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { getAuth, onAuthStateChanged } from "firebase/auth"
 import { fetchListing, updateListing, uploadImages } from "../api"
+import { geocodeAddress } from "../geocode"
 import { useNavigate, useParams } from "react-router-dom"
 import Spinner from "../components/Spinner"
 import { toast } from "react-toastify"
@@ -126,28 +127,18 @@ function EditListing() {
 
       // Geolocation
       let geolocation = {}
-      let location
 
       if (geolocationEnabled) {
-         const response = await fetch(
-            `https://maps.googleapis.com/maps/api/geocode/json?address=${address}&key=${process.env.REACT_APP_GEOCODE_API_KEY}`
-         )
+         const found = await geocodeAddress(address)
 
-         const data = await response.json()
-
-         geolocation.lat = data.results[0]?.geometry.location.lat ?? 0
-         geolocation.lng = data.results[0]?.geometry.location.lng ?? 0
-
-         location =
-            data.status === "ZERO_RESULTS"
-               ? undefined
-               : data.results[0]?.formatted_address
-
-         if (location === undefined || location.includes("undefined")) {
+         if (!found) {
             setLoading(false)
             toast.error("Please enter a correct address")
             return
          }
+
+         geolocation.lat = found.lat
+         geolocation.lng = found.lng
       } else {
          geolocation.lat = latitude
          geolocation.lng = longitude

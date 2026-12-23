@@ -51,7 +51,13 @@ function SignUp() {
 
       navigate("/");
     } catch (error) {
-      toast.error("Something went wrong with registration");
+      const messages = {
+        "auth/email-already-in-use":
+          "This email is already registered. Try signing in (or use Google).",
+        "auth/weak-password": "Password must have at least 6 characters.",
+        "auth/invalid-email": "Please enter a valid email address.",
+      };
+      toast.error(messages[error.code] || "Something went wrong with registration");
     }
   };
 

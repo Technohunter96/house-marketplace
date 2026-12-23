@@ -19,7 +19,7 @@ A React project from the React Front To Back 2022 course, extended with its own 
 
 ### Geolocation
 
-The listings use Google geocoding to get the coords from the address field. You need to either rename .env.example to .env and add your Google Geocode API key OR in the **CreateListing.jsx** file you can set **geolocationEnabled** to "false" and it will add a lat/lng field to the form.
+Addresses are turned into coordinates with OpenStreetMap Nominatim (`src/geocode.js`): free and no API key needed. In **CreateListing.jsx** / **EditListing.jsx** you can set **geolocationEnabled** to "false" to enter latitude and longitude by hand instead.
 
 ### Environment variables
 
